@@ -1,0 +1,14 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder — EC2 deployment goes here
+        run: echo "Deploy pipeline ready. EC2 deployment steps will be added when infrastructure is provisioned."

@@ -1,0 +1,28 @@
+name: Practice
+
+on:
+  push:
+    branches:
+      - 'practice/**'
+
+jobs:
+  notebook-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install nbformat
+      - name: Validate notebooks
+        run: |
+          python -c "
+          import glob, nbformat, sys
+          notebooks = glob.glob('practice/**/*.ipynb', recursive=True)
+          for nb in notebooks:
+              nbformat.read(nb, as_version=4)
+              print(f'OK: {nb}')
+          print(f'Checked {len(notebooks)} notebook(s)')
+          "
