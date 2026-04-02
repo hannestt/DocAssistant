@@ -8,3 +8,6 @@ langchain-text-splitters>=0.3.0
 
 # Embeddings
 sentence-transformers>=3.0.0
+
+# Vector store
+qdrant-client>=1.9.0
