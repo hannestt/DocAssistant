@@ -1,7 +1,7 @@
 import json
-import anthropic
+from openai import OpenAI
 
-MODEL = "claude-sonnet-4-20250514"
+MODEL = "gpt-4o-mini"
 
 EXTRACTION_PROMPT = """\
 Extract entities and relationships from the following document chunk.
@@ -30,7 +30,7 @@ Document chunk:
 
 class EntityExtractor:
     """
-    Uses Claude to extract entities and relationships from document chunks.
+    Uses OpenAI to extract entities and relationships from document chunks.
 
     Usage:
         extractor = EntityExtractor()
@@ -40,7 +40,7 @@ class EntityExtractor:
     """
 
     def __init__(self, model: str = MODEL) -> None:
-        self.client = anthropic.Anthropic()
+        self.client = OpenAI()
         self.model = model
 
     def extract(self, chunk: dict) -> dict:
@@ -60,7 +60,7 @@ class EntityExtractor:
                 'chunk_index': int,
             }
         """
-        response = self.client.messages.create(
+        response = self.client.chat.completions.create(
             model=self.model,
             max_tokens=1024,
             messages=[
@@ -71,7 +71,7 @@ class EntityExtractor:
             ],
         )
 
-        raw = response.content[0].text.strip()
+        raw = response.choices[0].message.content.strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
