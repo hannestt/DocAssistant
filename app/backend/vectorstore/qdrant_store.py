@@ -27,7 +27,7 @@ class QdrantStore:
     Usage:
         store = QdrantStore(host='localhost', port=6333)
         store.upsert_chunks(embedded_chunks)
-        results = store.search('What was the revenue?', top_k=5)
+        results = store.search(query_vector, top_k=5)
     """
 
     def __init__(
@@ -44,24 +44,34 @@ class QdrantStore:
 
     def _ensure_collection(self) -> None:
         """Create the collection if it does not already exist."""
-        existing = {c.name for c in self.client.get_collections().collections}
+        existing = {
+            c.name for c in self.client.get_collections().collections
+        }
         if self.collection_name not in existing:
             self.client.create_collection(
                 collection_name=self.collection_name,
-                vectors_config=VectorParams(size=self.vector_dim, distance=Distance.COSINE),
+                vectors_config=VectorParams(
+                    size=self.vector_dim,
+                    distance=Distance.COSINE,
+                ),
             )
 
     def upsert_chunks(self, chunks: list[dict]) -> int:
         """
         Upsert a list of embedded chunks into Qdrant.
 
-        Each chunk must have 'embedding', 'source', 'format', 'chunk_index', 'total_chunks', 'text'.
-        IDs are deterministic (source + chunk_index) so re-uploading overwrites cleanly.
+        Each chunk must have 'embedding', 'source', 'format',
+        'chunk_index', 'total_chunks', 'text'.
+        IDs are deterministic (source + chunk_index) so
+        re-uploading the same document overwrites cleanly.
 
         Returns the number of points upserted.
         """
         points = [self._chunk_to_point(c) for c in chunks]
-        self.client.upsert(collection_name=self.collection_name, points=points)
+        self.client.upsert(
+            collection_name=self.collection_name,
+            points=points,
+        )
         return len(points)
 
     def search(
@@ -76,7 +86,7 @@ class QdrantStore:
         Args:
             query_vector: Embedded query from Embedder.embed_query().
             top_k: Number of results to return.
-            source_filter: If provided, restrict results to this source filename.
+            source_filter: Restrict results to this source filename.
 
         Returns:
             List of dicts: { text, source, chunk_index, score }
@@ -84,16 +94,21 @@ class QdrantStore:
         payload_filter = None
         if source_filter:
             payload_filter = Filter(
-                must=[FieldCondition(key="source", match=MatchValue(value=source_filter))]
+                must=[
+                    FieldCondition(
+                        key="source",
+                        match=MatchValue(value=source_filter),
+                    )
+                ]
             )
 
-        results = self.client.search(
+        results = self.client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_vector,
+            query=query_vector,
             query_filter=payload_filter,
             limit=top_k,
             with_payload=True,
-        )
+        ).points
 
         return [
             {
@@ -115,22 +130,34 @@ class QdrantStore:
         Returns:
             Number of points deleted.
         """
-        before = self.client.count(collection_name=self.collection_name).count
+        before = self.client.count(
+            collection_name=self.collection_name
+        ).count
         self.client.delete(
             collection_name=self.collection_name,
             points_selector=FilterSelector(
                 filter=Filter(
-                    must=[FieldCondition(key="source", match=MatchValue(value=source))]
+                    must=[
+                        FieldCondition(
+                            key="source",
+                            match=MatchValue(value=source),
+                        )
+                    ]
                 )
             ),
         )
-        after = self.client.count(collection_name=self.collection_name).count
+        after = self.client.count(
+            collection_name=self.collection_name
+        ).count
         return before - after
 
     @staticmethod
     def _chunk_to_point(chunk: dict) -> PointStruct:
         point_id = str(
-            uuid.uuid5(uuid.NAMESPACE_URL, f"{chunk['source']}::{chunk['chunk_index']}")
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"{chunk['source']}::{chunk['chunk_index']}",
+            )
         )
         return PointStruct(
             id=point_id,
