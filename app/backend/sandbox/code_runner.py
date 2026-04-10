@@ -43,11 +43,14 @@ class CodeRunner:
             f'pd.read_csv("{SANDBOX_DATA_PATH}")',
         )
 
-        with Sandbox() as sandbox:
+        sandbox = Sandbox.create()
+        try:
             with open(file_path, "rb") as f:
                 sandbox.files.write(SANDBOX_DATA_PATH, f)
 
             result = sandbox.run_code(sandboxed_code)
+        finally:
+            sandbox.kill()
 
         if result.error:
             return {
