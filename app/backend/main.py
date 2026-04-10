@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from dotenv import load_dotenv
 
@@ -18,6 +19,13 @@ from .database import (
 load_dotenv()
 
 app = FastAPI(title="DocAssistant API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 UPLOAD_DIR = "/tmp/docassistant_uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -68,6 +76,15 @@ async def ingest(file: UploadFile = File(...)):
     contents = await file.read()
     with open(file_path, "wb") as f:
         f.write(contents)
+
+    spreadsheet_extensions = {".xlsx", ".csv"}
+    if ext in spreadsheet_extensions:
+        # Spreadsheets are not indexed — the Analysis Agent reads the file directly
+        return IngestResponse(
+            source=file_path,
+            chunks=0,
+            message=f"Spreadsheet ready for analysis: {file.filename}",  # noqa: E501
+        )
 
     try:
         result = pipeline_ingest(file_path)
