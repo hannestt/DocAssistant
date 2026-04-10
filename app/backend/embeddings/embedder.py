@@ -6,22 +6,24 @@ QUERY_PREFIX = "Represent this sentence: "
 
 class Embedder:
     """
-    Wraps the sentence-transformers model for embedding document chunks and queries.
+    Wraps the sentence-transformers model for embedding chunks and queries.
 
     The model is loaded once on instantiation and reused for all calls.
     First instantiation downloads the model (~1.3GB) and caches it locally.
 
     Usage:
         embedder = Embedder()
-        chunks = embedder.embed_chunks(chunks)       # adds 'embedding' key to each chunk
-        vector = embedder.embed_query("What is...") # returns a single vector
+        chunks = embedder.embed_chunks(chunks)
+        vector = embedder.embed_query("What is...")
     """
 
     def __init__(self, model_name: str = MODEL_NAME) -> None:
         self.model = SentenceTransformer(model_name)
-        self.dimensions = self.model.get_sentence_embedding_dimension()
+        self.dimensions = self.model.get_embedding_dimension()
 
-    def embed_chunks(self, chunks: list[dict], batch_size: int = 32) -> list[dict]:
+    def embed_chunks(
+        self, chunks: list[dict], batch_size: int = 32
+    ) -> list[dict]:
         """
         Embed a list of chunk dicts in-place.
         Adds an 'embedding' key (list of floats) to each chunk.
