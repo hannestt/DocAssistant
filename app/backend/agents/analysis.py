@@ -1,3 +1,4 @@
+import pandas as pd
 from openai import OpenAI
 from .state import AgentState
 
@@ -20,6 +21,7 @@ Rules:
 - Always import pandas as pd
 - Print the final result with print()
 - Return ONLY the code, no explanation, no markdown fences
+- The CSV has these exact columns: {columns}
 
 Question: {question}
 """
@@ -32,13 +34,18 @@ def analysis_agent(state: AgentState) -> dict:
     Reads:  state['question'], state['source']
     Writes: state['analysis_result']
     """
+    columns = list(pd.read_csv(state["source"], nrows=0).columns)
+
     response = _client.chat.completions.create(
         model="gpt-4o-mini",
         max_tokens=512,
         messages=[
             {
                 "role": "user",
-                "content": CODE_GEN_PROMPT.format(question=state["question"]),
+                "content": CODE_GEN_PROMPT.format(
+                    question=state["question"],
+                    columns=columns,
+                ),
             }
         ],
     )
