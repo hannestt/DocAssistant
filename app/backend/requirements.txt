@@ -15,3 +15,6 @@ qdrant-client>=1.9.0
 # Graph store
 neo4j>=5.0.0
 openai>=1.0.0
+
+# Code sandbox
+e2b-code-interpreter>=1.0.0
