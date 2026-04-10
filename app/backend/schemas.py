@@ -11,6 +11,7 @@ class QueryRequest(BaseModel):
     question: str
     source: str
     top_k: int = 5
+    conversation_id: str | None = None
 
 
 class ChunkResult(BaseModel):
@@ -25,3 +26,4 @@ class QueryResponse(BaseModel):
     intent: str
     chunks_used: int
     chunks: list[ChunkResult] = []
+    conversation_id: str

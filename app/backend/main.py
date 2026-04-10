@@ -1,15 +1,19 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 from dotenv import load_dotenv
 
 from .schemas import IngestResponse, QueryRequest, QueryResponse, ChunkResult
-from .pipeline import ingest as pipeline_ingest, query as pipeline_query
+from .pipeline import ingest as pipeline_ingest
 from .agents import build_graph
 from .embeddings import Embedder
 from .vectorstore import QdrantStore
 from .sandbox import CodeRunner
+from .database import (
+    get_db, init_db, create_conversation, save_message, get_history
+)
 
 load_dotenv()
 
@@ -30,6 +34,11 @@ _graph = build_graph(
     embedder=_embedder,
     code_runner=_code_runner,
 )
+
+
+@app.on_event("startup")
+async def startup():
+    await init_db()
 
 
 @app.get("/health")
@@ -68,18 +77,31 @@ async def ingest(file: UploadFile = File(...)):
     return IngestResponse(
         source=result["source"],
         chunks=result["chunks"],
-        message=f"Successfully ingested {result['source']} into {result['chunks']} chunks.",
+        message=(
+            f"Successfully ingested {result['source']}"
+            f" into {result['chunks']} chunks."
+        ),
     )
 
 
 @app.post("/query", response_model=QueryResponse)
-def query(request: QueryRequest):
+async def query(request: QueryRequest, db: AsyncSession = Depends(get_db)):
     """
     Ask a question about an ingested document or spreadsheet.
 
-    The Router Agent decides whether to use semantic search (Qdrant)
-    or code execution (E2B sandbox) based on the question and file type.
+    Pass conversation_id to continue an existing conversation.
+    A new conversation_id is created automatically if omitted.
     """
+    # 1. Get or create conversation
+    if request.conversation_id:
+        conv_id = request.conversation_id
+    else:
+        conv_id = await create_conversation(db)
+
+    # 2. Load history
+    history = await get_history(db, conv_id)
+
+    # 3. Run agent graph
     try:
         final_state = _graph.invoke({
             "question": request.question,
@@ -88,10 +110,16 @@ def query(request: QueryRequest):
             "retrieved_chunks": None,
             "analysis_result": None,
             "answer": None,
+            "history": history,
         })
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+    # 4. Persist messages
+    await save_message(db, conv_id, "user", request.question)
+    await save_message(db, conv_id, "assistant", final_state["answer"])
+
+    # 5. Return answer + conversation_id
     chunks = final_state.get("retrieved_chunks") or []
     chunk_results = [
         ChunkResult(
@@ -108,4 +136,5 @@ def query(request: QueryRequest):
         intent=final_state["intent"],
         chunks_used=len(chunks),
         chunks=chunk_results,
+        conversation_id=conv_id,
     )
