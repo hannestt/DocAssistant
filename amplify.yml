@@ -1,0 +1,17 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - cd app/frontend
+        - npm install
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: app/frontend/.next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - app/frontend/node_modules/**/*
