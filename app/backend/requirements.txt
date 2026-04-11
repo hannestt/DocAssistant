@@ -38,3 +38,4 @@ psycopg2-binary>=2.9.0
 
 # Auth
 passlib[bcrypt]>=1.7.4
+pydantic[email]>=2.0.0
