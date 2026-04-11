@@ -37,7 +37,7 @@ const manifest = {
   version: 1,
   routes: [
     {
-      path: "/_next/static/<*>",
+      path: "/_next/static/*",
       target: {
         kind: "Static",
         cacheControl: "public, max-age=31536000, immutable",
@@ -48,7 +48,7 @@ const manifest = {
       target: { kind: "Static" },
     },
     {
-      path: "/<*>",
+      path: "/*",
       target: { kind: "Compute", src: "default" },
     },
   ],
