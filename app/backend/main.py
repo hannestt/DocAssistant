@@ -6,15 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from dotenv import load_dotenv
 
-from .schemas import IngestResponse, QueryRequest, QueryResponse, ChunkResult
+from .schemas import (
+    IngestResponse, QueryRequest, QueryResponse, ChunkResult,
+    RegisterRequest, LoginRequest, UserResponse,
+)
 from .pipeline import ingest as pipeline_ingest
 from .agents import build_graph
 from .embeddings import Embedder
 from .vectorstore import QdrantStore
 from .sandbox import CodeRunner
 from .database import (
-    get_db, init_db, create_conversation, save_message, get_history
+    get_db, init_db, create_conversation, save_message, get_history,
+    create_user, get_user_by_email,
 )
+from .auth import hash_password, verify_password
 
 load_dotenv()
 
@@ -53,6 +58,40 @@ async def startup():
 def health():
     """Confirm the server is running."""
     return {"status": "ok"}
+
+
+@app.post("/auth/register", response_model=UserResponse, status_code=201)
+async def register(
+    request: RegisterRequest, db: AsyncSession = Depends(get_db)
+):
+    """Create a new user account (role defaults to 'guest')."""
+    existing = await get_user_by_email(db, request.email)
+    if existing:
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = await create_user(
+        db,
+        email=request.email,
+        name=request.name,
+        password_hash=hash_password(request.password),
+    )
+    return UserResponse(
+        id=user.id, email=user.email, name=user.name, role=user.role
+    )
+
+
+@app.post("/auth/login", response_model=UserResponse)
+async def login(
+    request: LoginRequest, db: AsyncSession = Depends(get_db)
+):
+    """Verify credentials and return user info."""
+    user = await get_user_by_email(db, request.email)
+    if not user or not verify_password(request.password, user.password_hash):
+        raise HTTPException(
+            status_code=401, detail="Invalid email or password"
+        )
+    return UserResponse(
+        id=user.id, email=user.email, name=user.name, role=user.role
+    )
 
 
 @app.post("/ingest", response_model=IngestResponse)

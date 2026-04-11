@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class IngestResponse(BaseModel):
@@ -27,3 +27,21 @@ class QueryResponse(BaseModel):
     chunks_used: int
     chunks: list[ChunkResult] = []
     conversation_id: str
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    name: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: str

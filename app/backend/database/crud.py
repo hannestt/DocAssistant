@@ -2,7 +2,38 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from .models import Conversation, Message
+from .models import Conversation, Message, User
+
+
+async def create_user(
+    db: AsyncSession,
+    email: str,
+    name: str,
+    password_hash: str,
+    role: str = "guest",
+) -> User:
+    """Insert a new user and return the row."""
+    user = User(
+        id=str(uuid.uuid4()),
+        email=email,
+        name=name,
+        password_hash=password_hash,
+        role=role,
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+async def get_user_by_email(
+    db: AsyncSession, email: str
+) -> User | None:
+    """Return a user by email, or None if not found."""
+    result = await db.execute(
+        select(User).where(User.email == email)
+    )
+    return result.scalars().first()
 
 
 async def create_conversation(db: AsyncSession) -> str:

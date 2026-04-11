@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, FileSearch } from "lucide-react";
 import FileUpload from "@/components/docassistant/FileUpload";
 import ChatWindow from "@/components/docassistant/ChatWindow";
+import UserMenu from "@/components/auth/UserMenu";
 
 export default function DocAssistantPage() {
   const [source, setSource] = useState<string | null>(null);
@@ -30,6 +31,9 @@ export default function DocAssistantPage() {
             {source.split("/").pop()}
           </span>
         )}
+        <div className="ml-auto">
+          <UserMenu />
+        </div>
       </header>
 
       {/* Main area */}

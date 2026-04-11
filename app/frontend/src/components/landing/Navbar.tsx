@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import UserMenu from "@/components/auth/UserMenu";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -33,8 +34,9 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* CTA */}
+        {/* CTA + user */}
         <div className="hidden md:flex items-center gap-3">
+          <UserMenu />
           <Link
             href="/docassistant"
             className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors"
